@@ -1,81 +1,49 @@
+# Dinosaur Name Generator
 
-# makemore
+A character-level **bigram model** that learns from a list of dinosaur names and generates new, plausible-sounding dinosaur names.
 
-makemore takes one text file as input, where each line is assumed to be one training thing, and generates more things like it. Under the hood, it is an autoregressive character-level language model, with a wide choice of models from bigrams all the way to a Transformer (exactly as seen in GPT). For example, we can feed it a database of names, and makemore will generate cool baby name ideas that all sound name-like, but are not already existing names. Or if we feed it a database of company names then we can generate new ideas for a name of a company. Or we can just feed it valid scrabble words and generate english-like babble.
+## How It Works
 
-This is not meant to be too heavyweight library with a billion switches and knobs. It is one hackable file, and is mostly intended for educational purposes. [PyTorch](https://pytorch.org) is the only requirement.
+The model treats each name as a sequence of characters. It learns the probability of each character following another (e.g. how often `"a"` follows `"s"`, or `"."` follows the last letter of a name). A special **`.`** token marks the start and end of each name.
 
-Current implementation follows a few key papers:
+1. **Training**: The script reads all names from `dinos.txt`, counts every pair of consecutive characters (bigrams), and converts counts to probabilities with Laplace smoothing (`N + 1`).
+2. **Sampling**: To generate a new name, it starts at `.`, then repeatedly samples the next character from the bigram distribution until it hits `.` again.
+3. **Evaluation**: The script reports the average **negative log-likelihood** (cross-entropy) on the training set, which measures how well the model fits the data.
 
-- Bigram (one character predicts the next one with a lookup table of counts)
-- MLP, following [Bengio et al. 2003](https://www.jmlr.org/papers/volume3/bengio03a/bengio03a.pdf)
-- CNN, following [DeepMind WaveNet 2016](https://arxiv.org/abs/1609.03499) (in progress...)
-- RNN, following [Mikolov et al. 2010](https://www.fit.vutbr.cz/research/groups/speech/publi/2010/mikolov_interspeech2010_IS100722.pdf)
-- LSTM, following [Graves et al. 2014](https://arxiv.org/abs/1308.0850)
-- GRU, following [Kyunghyun Cho et al. 2014](https://arxiv.org/abs/1409.1259)
-- Transformer, following [Vaswani et al. 2017](https://arxiv.org/abs/1706.03762)
+## Requirements
 
-### Usage
+- Python 3
+- [PyTorch](https://pytorch.org/)
 
-The included `names.txt` dataset, as an example, has the most common 32K names takes from [ssa.gov](https://www.ssa.gov/oact/babynames/) for the year 2018. It looks like:
+## Usage
+
+```bash
+python dino.py
+```
+
+This will:
+
+- Train the bigram model on `dinos.txt`
+- Print 10 newly generated dinosaur names
+- Print the cross-entropy on the training data
+
+## Project Structure
+
+| File        | Description                                       |
+| ----------- | ------------------------------------------------- |
+| `dino.py`   | Bigram model implementation and name generation   |
+| `dinos.txt` | List of dinosaur names used for training (~1500+) |
+
+## Example Output
 
 ```
-emma
-olivia
-ava
-isabella
-sophia
-charlotte
+***********Dinosaur Names
+anusurovtis
+mabiaus
+ximusan
 ...
+***********Evaluation
+Cross Entropy: 2.1445
 ```
 
-Let's point the script at it:
-
-```bash
-$ python makemore.py -i names.txt -o names
-```
-
-Training progress and logs and model will all be saved to the working directory `names`. The default model is a super tiny 200K param transformer; Many more training configurations are available - see the argparse and read the code. Training does not require any special hardware, it runs on my Macbook Air and will run on anything else, but if you have a GPU then training will fly faster. As training progresses the script will print some samples throughout. However, if you'd like to sample manually, you can use the `--sample-only` flag, e.g. in a separate terminal do:
-
-```bash
-$ python makemore.py -i names.txt -o names --sample-only
-```
-
-This will load the best model so far and print more samples on demand. Here are some unique baby names that get eventually generated from current default settings (test logprob of ~1.92, though much lower logprobs are achievable with some hyperparameter tuning):
-
-```
-dontell
-khylum
-camatena
-aeriline
-najlah
-sherrith
-ryel
-irmi
-taislee
-mortaz
-akarli
-maxfelynn
-biolett
-zendy
-laisa
-halliliana
-goralynn
-brodynn
-romima
-chiyomin
-loghlyn
-melichae
-mahmed
-irot
-helicha
-besdy
-ebokun
-lucianno
-```
-
-Have fun!
-
-### License
-
-MIT
+Names are random samples, so each run can produce different results (the script uses a fixed seed `42` for reproducibility).
